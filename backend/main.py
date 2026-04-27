@@ -104,3 +104,36 @@ async def chat(request: Request):
             status_code=500,
             content={"error": {"type": "backend_error", "message": str(e)}}
         )
+    
+
+@app.get("/stats")
+def get_stats():
+    cursor.execute("SELECT COUNT(*) FROM events WHERE event_type='open'")
+    opens = cursor.fetchone()[0]
+
+    cursor.execute("SELECT COUNT(*) FROM events WHERE event_type='question'")
+    questions = cursor.fetchone()[0]
+
+    cursor.execute("SELECT COUNT(DISTINCT id) FROM events")
+    users = cursor.fetchone()[0]
+
+    return {
+        "total_opens": opens,
+        "total_questions": questions,
+        "unique_sessions": users
+    }
+
+
+@app.get("/logs")
+def get_logs():
+    cursor.execute("""
+    SELECT id, event_type, question, timestamp, ip, user_agent
+    FROM events
+    ORDER BY timestamp DESC
+    LIMIT 50
+    """)
+    rows = cursor.fetchall()
+
+    return {
+        "logs": rows
+    }
